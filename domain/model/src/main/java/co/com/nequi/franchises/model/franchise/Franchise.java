@@ -1,6 +1,6 @@
 package co.com.nequi.franchises.model.franchise;
-import lombok.*;
-//import lombok.NoArgsConstructor;
+import lombok.Value;
+import lombok.Builder;
 
 
 @Value
