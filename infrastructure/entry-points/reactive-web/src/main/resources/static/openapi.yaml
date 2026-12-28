@@ -1,0 +1,287 @@
+openapi: 3.0.3
+info:
+  title: Franchise API
+  description: Reactive API to manage franchises, branches and products
+  version: 1.0.0
+servers:
+  - url: /api/v1
+paths:
+  /franchises:
+    post:
+      tags: [Franchises]
+      summary: Create a franchise
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameRequest" }
+            example: { name: Nequi Foods }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Franchise" }
+              example: { id: 3f1c2a9e-5b7d-4c1a-9e42-0d6f8b1a7c35, name: Nequi Foods }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /franchises/{franchiseId}/name:
+    patch:
+      tags: [Franchises]
+      summary: Update the name of a franchise
+      parameters:
+        - { $ref: "#/components/parameters/franchiseId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameRequest" }
+            example: { name: Nequi Market }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Franchise" }
+              example: { id: 3f1c2a9e-5b7d-4c1a-9e42-0d6f8b1a7c35, name: Nequi Market }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /franchises/{franchiseId}/branches:
+    post:
+      tags: [Branches]
+      summary: Add a branch to a franchise
+      parameters:
+        - { $ref: "#/components/parameters/franchiseId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameRequest" }
+            example: { name: North }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Branch" }
+              example: { id: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, franchiseId: 3f1c2a9e-5b7d-4c1a-9e42-0d6f8b1a7c35, name: North }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /franchises/{franchiseId}/top-stock-products:
+    get:
+      tags: [Products]
+      summary: Get the product with the highest stock of each branch
+      parameters:
+        - { $ref: "#/components/parameters/franchiseId" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/TopStockProduct" } }
+              example: [{ branchId: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, branchName: North, productId: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90, productName: Coffee, stock: 50 }]
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /branches/{branchId}/name:
+    patch:
+      tags: [Branches]
+      summary: Update the name of a branch
+      parameters:
+        - { $ref: "#/components/parameters/branchId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameRequest" }
+            example: { name: South }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Branch" }
+              example: { id: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, franchiseId: 3f1c2a9e-5b7d-4c1a-9e42-0d6f8b1a7c35, name: South }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /branches/{branchId}/products:
+    post:
+      tags: [Products]
+      summary: Add a product to a branch
+      parameters:
+        - { $ref: "#/components/parameters/branchId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductRequest" }
+            example: { name: Coffee, stock: 50 }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+              example: { id: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90, branchId: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, name: Coffee, stock: 50 }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /branches/{branchId}/products/{productId}:
+    delete:
+      tags: [Products]
+      summary: Remove a product from a branch
+      parameters:
+        - { $ref: "#/components/parameters/branchId" }
+        - { $ref: "#/components/parameters/productId" }
+      responses:
+        "204":
+          description: Deleted, without body
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /products/{productId}/stock:
+    patch:
+      tags: [Products]
+      summary: Update the stock of a product
+      parameters:
+        - { $ref: "#/components/parameters/productId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StockRequest" }
+            example: { stock: 80 }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+              example: { id: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90, branchId: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, name: Coffee, stock: 80 }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+  /products/{productId}/name:
+    patch:
+      tags: [Products]
+      summary: Update the name of a product
+      parameters:
+        - { $ref: "#/components/parameters/productId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NameRequest" }
+            example: { name: Latte }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+              example: { id: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90, branchId: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, name: Latte, stock: 80 }
+        "400": { $ref: "#/components/responses/InvalidData" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { $ref: "#/components/responses/Unavailable" }
+components:
+  parameters:
+    franchiseId:
+      name: franchiseId
+      in: path
+      required: true
+      schema: { type: string }
+    branchId:
+      name: branchId
+      in: path
+      required: true
+      schema: { type: string }
+    productId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string }
+  responses:
+    InvalidData:
+      description: Invalid or missing data
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { code: INVALID_DATA, message: Name is required and must have at most 120 characters }
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { code: NOT_FOUND, message: Franchise not found }
+    Conflict:
+      description: Name already in use
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { code: CONFLICT, message: Franchise name already exists }
+    Unavailable:
+      description: Database unavailable
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { code: SERVICE_UNAVAILABLE, message: Try again later }
+  schemas:
+    NameRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 120 }
+    ProductRequest:
+      type: object
+      required: [name, stock]
+      properties:
+        name: { type: string, maxLength: 120 }
+        stock: { type: integer, format: int32, minimum: 0 }
+    StockRequest:
+      type: object
+      required: [stock]
+      properties:
+        stock: { type: integer, format: int32, minimum: 0 }
+    Franchise:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string }
+        name: { type: string }
+    Branch:
+      type: object
+      required: [id, franchiseId, name]
+      properties:
+        id: { type: string }
+        franchiseId: { type: string }
+        name: { type: string }
+    Product:
+      type: object
+      required: [id, branchId, name, stock]
+      properties:
+        id: { type: string }
+        branchId: { type: string }
+        name: { type: string }
+        stock: { type: integer, format: int32, minimum: 0 }
+    TopStockProduct:
+      type: object
+      required: [branchId, branchName, productId, productName, stock]
+      properties:
+        branchId: { type: string }
+        branchName: { type: string }
+        productId: { type: string }
+        productName: { type: string }
+        stock: { type: integer, format: int32, minimum: 0 }
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
