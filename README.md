@@ -1,47 +1,168 @@
-# Proyecto Base Implementando Clean Architecture
+# Franchise API
 
-## Antes de Iniciar
+Reactive REST API to manage franchises, their branches and the products each branch offers.
 
-Empezaremos por explicar los diferentes componentes del proyectos y partiremos de los componentes externos, continuando con los componentes core de negocio (dominio) y por último el inicio y configuración de la aplicación.
+Built with Java 17, Spring WebFlux, R2DBC and PostgreSQL, following the [Bancolombia Clean Architecture scaffold](https://bancolombia.github.io/scaffold-clean-architecture/). It runs on AWS ECS Fargate and is provisioned with Terraform.
 
-Lee el artículo [Clean Architecture — Aislando los detalles](https://medium.com/bancolombia-tech/clean-architecture-aislando-los-detalles-4f9530f35d7a)
+**Live demo:** http://franchise-api-dev-459455975.us-east-2.elb.amazonaws.com/swagger-ui.html
 
-# Arquitectura
+## Requirements
 
-![Clean Architecture](https://miro.medium.com/max/1400/1*ZdlHz8B0-qu9Y-QO3AXR_w.png)
+- JDK 17
+- Docker with Docker Compose
+- For the cloud deployment only: AWS CLI and Terraform 1.11 or later
 
-## Domain
+Gradle is not required: the project includes its wrapper.
 
-Es el módulo más interno de la arquitectura, pertenece a la capa del dominio y encapsula la lógica y reglas del negocio mediante modelos y entidades del dominio.
+## Run locally
 
-## Usecases
+1. Clone the repository:
 
-Este módulo gradle perteneciente a la capa del dominio, implementa los casos de uso del sistema, define lógica de aplicación y reacciona a las invocaciones desde el módulo de entry points, orquestando los flujos hacia el módulo de entities.
+   ```bash
+   git clone https://github.com/mfsanchezg/franchise-nequi.git
+   cd franchise-nequi
+   ```
 
-## Infrastructure
+2. Create a `.env` file with a password for the local database. Git ignores this file.
 
-### Helpers
+   ```bash
+   echo "DB_PASSWORD=choose_a_local_password" > .env
+   ```
 
-En el apartado de helpers tendremos utilidades generales para los Driven Adapters y Entry Points.
+3. Start PostgreSQL and wait until it is ready:
 
-Estas utilidades no están arraigadas a objetos concretos, se realiza el uso de generics para modelar comportamientos
-genéricos de los diferentes objetos de persistencia que puedan existir, este tipo de implementaciones se realizan
-basadas en el patrón de diseño [Unit of Work y Repository](https://medium.com/@krzychukosobudzki/repository-design-pattern-bc490b256006)
+   ```bash
+   docker compose up -d --wait
+   ```
 
-Estas clases no puede existir solas y debe heredarse su compartimiento en los **Driven Adapters**
+4. Start the application. The tables are created automatically.
 
-### Driven Adapters
+   ```bash
+   set -a; source .env; set +a
+   ./gradlew :app-service:bootRun
+   ```
 
-Los driven adapter representan implementaciones externas a nuestro sistema, como lo son conexiones a servicios rest,
-soap, bases de datos, lectura de archivos planos, y en concreto cualquier origen y fuente de datos con la que debamos
-interactuar.
+5. Open <http://localhost:8080/swagger-ui.html> to explore and try the API.
 
-### Entry Points
+To stop and delete the local database: `docker compose down`
 
-Los entry points representan los puntos de entrada de la aplicación o el inicio de los flujos de negocio.
+## Endpoints
 
-## Application
+Base path: `/api/v1`
 
-Este módulo es el más externo de la arquitectura, es el encargado de ensamblar los distintos módulos, resolver las dependencias y crear los beans de los casos de use (UseCases) de forma automática, inyectando en éstos instancias concretas de las dependencias declaradas. Además inicia la aplicación (es el único módulo del proyecto donde encontraremos la función “public static void main(String[] args)”.
+| Method | Path | Description |
+|---|---|---|
+| POST | `/franchises` | Create a franchise |
+| PATCH | `/franchises/{franchiseId}/name` | Rename a franchise |
+| POST | `/franchises/{franchiseId}/branches` | Add a branch to a franchise |
+| GET | `/franchises/{franchiseId}/top-stock-products` | Get the product with the highest stock of each branch |
+| PATCH | `/branches/{branchId}/name` | Rename a branch |
+| POST | `/branches/{branchId}/products` | Add a product to a branch |
+| DELETE | `/branches/{branchId}/products/{productId}` | Remove a product from a branch |
+| PATCH | `/products/{productId}/stock` | Update the stock of a product |
+| PATCH | `/products/{productId}/name` | Rename a product |
 
-**Los beans de los casos de uso se disponibilizan automaticamente gracias a un '@ComponentScan' ubicado en esta capa.**
+Example:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/franchises \
+  -H 'Content-Type: application/json' \
+  -d '{"name": "Nequi Foods"}'
+```
+
+Errors share one format, for example `{"code": "NOT_FOUND", "message": "Franchise not found"}`:
+
+| Status | When |
+|---|---|
+| 400 | The body is missing, malformed or has invalid values |
+| 404 | The franchise, branch or product does not exist |
+| 409 | The name is already in use |
+| 503 | The database is unavailable |
+
+When two products of a branch share the highest stock, the first one by name is returned. Branches without products are omitted.
+
+## Architecture
+
+```text
+domain/model          Entities and ports (interfaces)
+domain/usecase        Business rules
+infrastructure/
+  driven-adapters/    PostgreSQL adapter and resilience
+  entry-points/       Routes, handlers and DTOs
+applications/         Spring Boot startup and configuration
+deployment/           Dockerfile
+infra/terraform/      AWS infrastructure
+```
+
+Dependencies always point to the domain, which does not know about Spring, HTTP or the database.
+
+### Resilience
+
+Every database operation goes through `DatabaseResilience`:
+
+- **Timeout:** 2 seconds per attempt.
+- **Circuit breaker:** opens for 10 seconds when at least 50% of the recent calls fail.
+- **Retry:** up to 3 attempts with exponential backoff, only for reads. Repeating a write that timed out could apply it twice.
+
+## Tests
+
+Docker must be running, because the integration tests start a PostgreSQL container.
+
+```bash
+./gradlew build                # compile and run every test
+./gradlew jacocoMergedReport   # coverage report in build/reports
+```
+
+- **Unit tests:** use cases and adapters with JUnit 5, Mockito and `StepVerifier`.
+- **Route tests:** `WebTestClient` with mocked use cases.
+- **Integration tests:** the complete API against PostgreSQL with Testcontainers.
+- **Architecture tests:** fail if the code calls `block()`, uses Java Streams or `@RestController`, or if the domain depends on infrastructure.
+
+## Deploy to AWS
+
+The infrastructure has an application load balancer, ECS Fargate with auto scaling, a private RDS PostgreSQL database, ECR, Secrets Manager and IAM roles with minimum permissions. **It creates billable resources.**
+
+The default region is `us-east-2`. To use another one, change it in `infra/terraform/versions.tf`, `infra/terraform/variables.tf`, `infra/terraform/bootstrap/variables.tf` and the ECR login command below.
+
+1. Configure your credentials with `aws configure`, and create the bucket that stores the Terraform state (only once):
+
+   ```bash
+   cd infra/terraform/bootstrap
+   terraform init && terraform apply
+   export STATE_BUCKET=$(terraform output -raw state_bucket)
+   ```
+
+2. Create the image repository of the environment:
+
+   ```bash
+   cd ..
+   terraform init -backend-config="bucket=$STATE_BUCKET" -backend-config="key=dev/terraform.tfstate"
+   export TF_VAR_image_tag=$(git rev-parse --short HEAD)
+   terraform apply -var-file=environments/dev.tfvars -target=module.ecr
+   export REPO=$(terraform output -raw ecr_repository_url)
+   ```
+
+3. Build and publish the image from the root of the repository:
+
+   ```bash
+   cd ../..
+   aws ecr get-login-password --region us-east-2 | docker login --username AWS --password-stdin ${REPO%%/*}
+   docker build --platform linux/amd64 -f deployment/Dockerfile -t $REPO:$TF_VAR_image_tag .
+   docker push $REPO:$TF_VAR_image_tag
+   ```
+
+4. Deploy and get the public URL:
+
+   ```bash
+   cd infra/terraform
+   terraform apply -var-file=environments/dev.tfvars
+   terraform output -raw api_url
+   ```
+
+For `staging` or `prod`, use their `.tfvars` file and their own state key, adding `-reconfigure` to `terraform init`.
+
+To delete the environment and its data: `terraform destroy -var-file=environments/dev.tfvars`
+
+### Secrets
+
+Terraform generates the database password and stores it only in RDS and Secrets Manager, never in the state. The container receives the name of the secret, and the application reads it at startup with its IAM role.
