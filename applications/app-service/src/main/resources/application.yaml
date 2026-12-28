@@ -4,7 +4,19 @@ server:
 spring:
   application:
     name: FranchiseApi
+  sql:
+    init:
+      mode: always
   devtools:
     add-properties: false
   profiles:
     include:
+adapters:
+  r2dbc:
+    host: ${DB_HOST:localhost}
+    port: ${DB_PORT:5432}
+    database: ${DB_NAME:franchises}
+    schema: ${DB_SCHEMA:public}
+    username: ${DB_USERNAME:franchise_user}
+    password: ${DB_PASSWORD}
+    ssl-mode: ${DB_SSL_MODE:disable}
