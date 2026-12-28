@@ -10,6 +10,7 @@ paths:
     post:
       tags: [Franchises]
       summary: Create a franchise
+      description: Registers a franchise. Its name must be unique.
       requestBody:
         required: true
         content:
@@ -25,11 +26,13 @@ paths:
               example: { id: 3f1c2a9e-5b7d-4c1a-9e42-0d6f8b1a7c35, name: Nequi Foods }
         "400": { $ref: "#/components/responses/InvalidData" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /franchises/{franchiseId}/name:
     patch:
       tags: [Franchises]
       summary: Update the name of a franchise
+      description: Renames an existing franchise. The new name must be unique.
       parameters:
         - { $ref: "#/components/parameters/franchiseId" }
       requestBody:
@@ -48,11 +51,13 @@ paths:
         "400": { $ref: "#/components/responses/InvalidData" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /franchises/{franchiseId}/branches:
     post:
       tags: [Branches]
       summary: Add a branch to a franchise
+      description: Registers a branch. Its name must be unique inside the franchise.
       parameters:
         - { $ref: "#/components/parameters/franchiseId" }
       requestBody:
@@ -71,11 +76,13 @@ paths:
         "400": { $ref: "#/components/responses/InvalidData" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /franchises/{franchiseId}/top-stock-products:
     get:
       tags: [Products]
       summary: Get the product with the highest stock of each branch
+      description: Returns one product per branch. If two products tie, the first one by name is returned. Branches without products are omitted.
       parameters:
         - { $ref: "#/components/parameters/franchiseId" }
       responses:
@@ -86,11 +93,13 @@ paths:
               schema: { type: array, items: { $ref: "#/components/schemas/TopStockProduct" } }
               example: [{ branchId: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, branchName: North, productId: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90, productName: Coffee, stock: 50 }]
         "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /branches/{branchId}/name:
     patch:
       tags: [Branches]
       summary: Update the name of a branch
+      description: Renames an existing branch. The new name must be unique inside its franchise.
       parameters:
         - { $ref: "#/components/parameters/branchId" }
       requestBody:
@@ -109,11 +118,13 @@ paths:
         "400": { $ref: "#/components/responses/InvalidData" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /branches/{branchId}/products:
     post:
       tags: [Products]
       summary: Add a product to a branch
+      description: Registers a product with its initial stock. Its name must be unique inside the branch.
       parameters:
         - { $ref: "#/components/parameters/branchId" }
       requestBody:
@@ -132,11 +143,13 @@ paths:
         "400": { $ref: "#/components/responses/InvalidData" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /branches/{branchId}/products/{productId}:
     delete:
       tags: [Products]
       summary: Remove a product from a branch
+      description: Deletes the product only if it belongs to the given branch.
       parameters:
         - { $ref: "#/components/parameters/branchId" }
         - { $ref: "#/components/parameters/productId" }
@@ -144,11 +157,13 @@ paths:
         "204":
           description: Deleted, without body
         "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /products/{productId}/stock:
     patch:
       tags: [Products]
       summary: Update the stock of a product
+      description: Replaces the current stock with the given value, which must be zero or greater.
       parameters:
         - { $ref: "#/components/parameters/productId" }
       requestBody:
@@ -166,11 +181,13 @@ paths:
               example: { id: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90, branchId: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47, name: Coffee, stock: 80 }
         "400": { $ref: "#/components/responses/InvalidData" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
   /products/{productId}/name:
     patch:
       tags: [Products]
       summary: Update the name of a product
+      description: Renames an existing product. The new name must be unique inside its branch.
       parameters:
         - { $ref: "#/components/parameters/productId" }
       requestBody:
@@ -189,6 +206,7 @@ paths:
         "400": { $ref: "#/components/responses/InvalidData" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "500": { $ref: "#/components/responses/InternalError" }
         "503": { $ref: "#/components/responses/Unavailable" }
 components:
   parameters:
@@ -197,16 +215,19 @@ components:
       in: path
       required: true
       schema: { type: string }
+      example: 3f1c2a9e-5b7d-4c1a-9e42-0d6f8b1a7c35
     branchId:
       name: branchId
       in: path
       required: true
       schema: { type: string }
+      example: 8a4d1e60-2c3f-4b7a-a9d5-6e1f0c2b3d47
     productId:
       name: productId
       in: path
       required: true
       schema: { type: string }
+      example: c7e5b2f8-9d1a-4e63-b0c4-5a2f7d8e1b90
   responses:
     InvalidData:
       description: Invalid or missing data
@@ -226,6 +247,12 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
           example: { code: CONFLICT, message: Franchise name already exists }
+    InternalError:
+      description: Unexpected error
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          example: { code: INTERNAL_ERROR, message: Unexpected error }
     Unavailable:
       description: Database unavailable
       content:
