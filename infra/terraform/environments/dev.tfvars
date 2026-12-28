@@ -1,0 +1,10 @@
+environment              = "dev"
+vpc_cidr                 = "10.10.0.0/16"
+task_cpu                 = 512
+task_memory              = 1024
+min_tasks                = 1
+max_tasks                = 3
+db_instance_class        = "db.t4g.micro"
+db_multi_az              = false
+db_backup_retention_days = 1
+deletion_protection      = false

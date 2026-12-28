@@ -1,0 +1,10 @@
+environment              = "prod"
+vpc_cidr                 = "10.30.0.0/16"
+task_cpu                 = 1024
+task_memory              = 2048
+min_tasks                = 2
+max_tasks                = 6
+db_instance_class        = "db.t4g.small"
+db_multi_az              = true
+db_backup_retention_days = 7
+deletion_protection      = true

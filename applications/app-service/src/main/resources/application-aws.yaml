@@ -1,0 +1,7 @@
+spring:
+  config:
+    import: aws-secretsmanager:${DB_SECRET_NAME}
+  cloud:
+    aws:
+      secretsmanager:
+        enabled: true

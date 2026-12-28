@@ -1,4 +1,5 @@
 
 dependencies {
+    runtimeOnly 'io.awspring.cloud:spring-cloud-aws-starter-secrets-manager:4.2.2'
 }
 
