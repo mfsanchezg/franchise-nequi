@@ -8,8 +8,8 @@ Built with Java 17, Spring WebFlux, R2DBC and PostgreSQL, following the [Bancolo
 
 ## Requirements
 
-- JDK 17
 - Docker with Docker Compose
+- JDK 17, to run the tests or start the API with Gradle
 - For the cloud deployment only: AWS CLI and Terraform 1.11 or later
 
 Gradle is not required: the project includes its wrapper.
@@ -29,22 +29,23 @@ Gradle is not required: the project includes its wrapper.
    echo "DB_PASSWORD=choose_a_local_password" > .env
    ```
 
-3. Start PostgreSQL and wait until it is ready:
+3. Build and start the API and PostgreSQL. The tables are created automatically.
 
    ```bash
-   docker compose up -d --wait
+   docker compose up -d --build --wait
    ```
 
-4. Start the application. The tables are created automatically.
+4. Open <http://localhost:8080/swagger-ui.html> to explore and try the API.
 
-   ```bash
-   set -a; source .env; set +a
-   ./gradlew :app-service:bootRun
-   ```
+To run the API with Gradle instead of Docker, start only the database:
 
-5. Open <http://localhost:8080/swagger-ui.html> to explore and try the API.
+```bash
+docker compose up -d --wait postgres
+set -a; source .env; set +a
+./gradlew :app-service:bootRun
+```
 
-To stop and delete the local database: `docker compose down`
+To stop everything and delete the local data: `docker compose down`
 
 ## Endpoints
 
@@ -77,6 +78,7 @@ Errors share one format, for example `{"code": "NOT_FOUND", "message": "Franchis
 | 400 | The body is missing, malformed or has invalid values |
 | 404 | The franchise, branch or product does not exist |
 | 409 | The name is already in use |
+| 500 | Unexpected error |
 | 503 | The database is unavailable |
 
 When two products of a branch share the highest stock, the first one by name is returned. Branches without products are omitted.
@@ -165,4 +167,4 @@ To delete the environment and its data: `terraform destroy -var-file=environment
 
 ### Secrets
 
-Terraform generates the database password and stores it only in RDS and Secrets Manager, never in the state. The container receives the name of the secret, and the application reads it at startup with its IAM role.
+The database username and password are stored in Secrets Manager. Terraform generates the password and never writes it to the state. The container receives only the name of the secret, and the application reads it at startup with its IAM role.
