@@ -16,6 +16,7 @@ import reactor.core.publisher.Mono;
 @RequiredArgsConstructor
 public class ProductRepositoryAdapter implements ProductRepository {
     private final ProductDataRepository repository;
+    private final TopStockProductQuery topStockProductQuery;
     private final DatabaseResilience resilience;
 
     @Override
@@ -49,9 +50,8 @@ public class ProductRepositoryAdapter implements ProductRepository {
 
     @Override
     public Flux<TopStockProduct> findTopStockByFranchiseId(String franchiseId) {
-        return repository.findTopStockByFranchiseId(franchiseId)
-                .transform(resilience::protectReadMany)
-                .map(this::toTopStockProduct);
+        return topStockProductQuery.findByFranchiseId(franchiseId)
+                .transform(resilience::protectReadMany);
     }
 
     private ProductData toData(Product product) {
@@ -63,16 +63,6 @@ public class ProductRepositoryAdapter implements ProductRepository {
                 .id(data.id())
                 .branchId(data.branchId())
                 .name(data.name())
-                .stock(data.stock())
-                .build();
-    }
-
-    private TopStockProduct toTopStockProduct(TopStockProductData data) {
-        return TopStockProduct.builder()
-                .branchId(data.branchId())
-                .branchName(data.branchName())
-                .productId(data.productId())
-                .productName(data.productName())
                 .stock(data.stock())
                 .build();
     }
