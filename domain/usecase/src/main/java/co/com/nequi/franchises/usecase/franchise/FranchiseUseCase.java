@@ -7,6 +7,8 @@ import co.com.nequi.franchises.model.franchise.gateways.FranchiseRepository;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
 
+import static co.com.nequi.franchises.usecase.validation.NameValidator.validateName;
+
 @RequiredArgsConstructor
 public class FranchiseUseCase {
     private final FranchiseRepository franchiseRepository;
@@ -30,14 +32,6 @@ public class FranchiseUseCase {
         return franchiseRepository.findById(id)
                 .switchIfEmpty(Mono.error(() ->
                         new BusinessException(ErrorType.NOT_FOUND, "Franchise not found")));
-    }
-
-    private Mono<String> validateName(String name) {
-        return Mono.justOrEmpty(name)
-                .map(String::trim)
-                .filter(value -> !value.isEmpty())
-                .switchIfEmpty(Mono.error(() ->
-                        new BusinessException(ErrorType.INVALID_DATA, "Name is required")));
     }
 
     private Mono<String> ensureNameIsAvailable(String name, String currentId) {

@@ -1,5 +1,7 @@
 package co.com.nequi.franchises.r2dbc.resilience;
 
+import co.com.nequi.franchises.model.exceptions.TechnicalException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.core.IntervalFunction;
@@ -13,6 +15,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
 import java.time.Duration;
@@ -42,13 +45,35 @@ public class DatabaseResilience {
                     .build());
 
     public <T> Mono<T> protectRead(Mono<T> operation) {
-        return protectWrite(operation)
-                .transformDeferred(RetryOperator.of(retry));
+        return withTimeoutAndCircuitBreaker(operation)
+                .transformDeferred(RetryOperator.of(retry))
+                .onErrorMap(this::isUnavailable, this::toTechnicalException);
+    }
+
+    public <T> Flux<T> protectReadMany(Flux<T> operation) {
+        return protectRead(operation.collectList())
+                .flatMapIterable(items -> items);
     }
 
     public <T> Mono<T> protectWrite(Mono<T> operation) {
+        return withTimeoutAndCircuitBreaker(operation)
+                .onErrorMap(this::isUnavailable, this::toTechnicalException);
+    }
+
+    private <T> Mono<T> withTimeoutAndCircuitBreaker(Mono<T> operation) {
         return operation
                 .transformDeferred(TimeLimiterOperator.of(timeLimiter))
                 .transformDeferred(CircuitBreakerOperator.of(circuitBreaker));
+    }
+
+    private boolean isUnavailable(Throwable error) {
+        return error instanceof TimeoutException
+                || error instanceof CallNotPermittedException
+                || error instanceof TransientDataAccessException
+                || error instanceof DataAccessResourceFailureException;
+    }
+
+    private Throwable toTechnicalException(Throwable error) {
+        return new TechnicalException("Database is unavailable", error);
     }
 }
