@@ -8,11 +8,6 @@ output "database_name" {
   value       = aws_db_instance.this.db_name
 }
 
-output "username" {
-  description = "Database user"
-  value       = aws_db_instance.this.username
-}
-
 output "secret_arn" {
   description = "Secret ARN"
   value       = aws_secretsmanager_secret.database.arn

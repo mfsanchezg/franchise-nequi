@@ -73,7 +73,6 @@ module "ecs" {
     DB_HOST                = module.database.host
     DB_PORT                = tostring(local.database_port)
     DB_NAME                = module.database.database_name
-    DB_USERNAME            = module.database.username
     DB_SSL_MODE            = "require"
     DB_SECRET_NAME         = module.database.secret_name
   }

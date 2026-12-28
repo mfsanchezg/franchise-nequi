@@ -1,6 +1,8 @@
 locals {
   # Increase it to generate a new password in both the secret and the database
-  password_version = 1
+  password_version = 2
+
+  username = "franchise_user"
 }
 
 ephemeral "random_password" "database" {
@@ -15,8 +17,11 @@ resource "aws_secretsmanager_secret" "database" {
 }
 
 resource "aws_secretsmanager_secret_version" "database" {
-  secret_id                = aws_secretsmanager_secret.database.id
-  secret_string_wo         = jsonencode({ DB_PASSWORD = ephemeral.random_password.database.result })
+  secret_id = aws_secretsmanager_secret.database.id
+  secret_string_wo = jsonencode({
+    DB_USERNAME = local.username
+    DB_PASSWORD = ephemeral.random_password.database.result
+  })
   secret_string_wo_version = local.password_version
 }
 
@@ -34,7 +39,7 @@ resource "aws_db_instance" "this" {
   storage_type              = "gp3"
   storage_encrypted         = true
   db_name                   = "franchises"
-  username                  = "franchise_user"
+  username                  = local.username
   password_wo               = ephemeral.random_password.database.result
   password_wo_version       = local.password_version
   port                      = var.port
