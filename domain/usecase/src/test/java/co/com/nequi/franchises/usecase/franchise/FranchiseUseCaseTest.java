@@ -43,4 +43,36 @@ class FranchiseUseCaseTest {
                         && exception.getType() == ErrorType.CONFLICT)
                 .verify();
     }
+
+    @Test
+    void shouldRejectBlankName() {
+        expectError(franchiseUseCase.create("   "), ErrorType.INVALID_DATA);
+    }
+
+    @Test
+    void shouldRenameFranchise() {
+        Franchise current = Franchise.builder().id("1").name("Nequi Foods").build();
+        Franchise renamed = current.toBuilder().name("Nequi Market").build();
+        when(franchiseRepository.findById("1")).thenReturn(Mono.just(current));
+        when(franchiseRepository.findByName("Nequi Market")).thenReturn(Mono.empty());
+        when(franchiseRepository.save(renamed)).thenReturn(Mono.just(renamed));
+
+        StepVerifier.create(franchiseUseCase.updateName("1", "Nequi Market"))
+                .expectNext(renamed)
+                .verifyComplete();
+    }
+
+    @Test
+    void shouldFailRenamingWhenFranchiseDoesNotExist() {
+        when(franchiseRepository.findById("9")).thenReturn(Mono.empty());
+
+        expectError(franchiseUseCase.updateName("9", "Nequi Market"), ErrorType.NOT_FOUND);
+    }
+
+    private void expectError(Mono<?> result, ErrorType type) {
+        StepVerifier.create(result)
+                .expectErrorMatches(error -> error instanceof BusinessException exception
+                        && exception.getType() == type)
+                .verify();
+    }
 }
