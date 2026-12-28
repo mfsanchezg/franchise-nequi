@@ -78,6 +78,24 @@ class FranchiseApiIntegrationTest {
                 .expectBody().jsonPath("$.code").isEqualTo("CONFLICT");
     }
 
+    @Test
+    void shouldRenameFranchiseBranchAndProduct() {
+        String franchiseId = create("/franchises", Map.of("name", uniqueName()));
+        String branchId = create("/franchises/" + franchiseId + "/branches", Map.of("name", "North"));
+        String productId = create("/branches/" + branchId + "/products", Map.of("name", "Coffee", "stock", 10));
+
+        rename("/franchises/" + franchiseId + "/name", uniqueName());
+        rename("/branches/" + branchId + "/name", "Downtown");
+        rename("/products/" + productId + "/name", "Latte");
+    }
+
+    private void rename(String uri, String newName) {
+        client.patch().uri(uri).bodyValue(Map.of("name", newName))
+                .exchange()
+                .expectStatus().isOk()
+                .expectBody().jsonPath("$.name").isEqualTo(newName);
+    }
+
     private void expectTopProducts(String franchiseId, String northProduct, String southProduct) {
         client.get().uri("/franchises/" + franchiseId + "/top-stock-products")
                 .exchange()
