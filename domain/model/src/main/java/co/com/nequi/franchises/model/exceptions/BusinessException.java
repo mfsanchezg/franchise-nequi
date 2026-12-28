@@ -1,4 +1,4 @@
-package co.com.nequi.franchises.model.franchise.exceptions;
+package co.com.nequi.franchises.model.exceptions;
 
 import lombok.Getter;
 

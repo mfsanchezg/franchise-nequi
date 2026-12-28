@@ -1,8 +1,8 @@
 package co.com.nequi.franchises.usecase.franchise;
 
+import co.com.nequi.franchises.model.exceptions.BusinessException;
+import co.com.nequi.franchises.model.exceptions.ErrorType;
 import co.com.nequi.franchises.model.franchise.Franchise;
-import co.com.nequi.franchises.model.franchise.exceptions.BusinessException;
-import co.com.nequi.franchises.model.franchise.exceptions.ErrorType;
 import co.com.nequi.franchises.model.franchise.gateways.FranchiseRepository;
 import lombok.RequiredArgsConstructor;
 import reactor.core.publisher.Mono;
